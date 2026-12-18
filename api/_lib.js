@@ -157,17 +157,29 @@ async function commitGrid(full, now) {
   }
   return { weekStart: new Date(start).toISOString().slice(0, 10), weeks, source };
 }
+// new stars in the last 24 h. With a token: the stargazers list. Without: the repo's public event log (last 300 events).
 async function stars24h(full, total, now) {
-  if (!total) return 0;
-  const last = Math.ceil(total / 100); if (last > 400) return null;      // GitHub only pages the first 40,000 stars
-  let n = 0;
-  for (let page = last, i = 0; page >= 1 && i < 5; page--, i++) {
-    const { j } = await ghJson(`/repos/${full}/stargazers?per_page=100&page=${page}`, "application/vnd.github.star+json");
-    if (!Array.isArray(j)) return null;
-    const recent = j.filter(s => now - Date.parse(s.starred_at) <= D).length; n += recent;
-    if (recent < j.length) return n;
+  if (!total) return { n: 0, more: false };
+  if (process.env.GITHUB_TOKEN) {
+    const last = Math.ceil(total / 100);
+    if (last <= 400) {
+      let n = 0;
+      for (let page = last, i = 0; page >= 1 && i < 5; page--, i++) {
+        const { j } = await ghJson(`/repos/${full}/stargazers?per_page=100&page=${page}`, "application/vnd.github.star+json");
+        if (!Array.isArray(j)) break;
+        const recent = j.filter(s => now - Date.parse(s.starred_at) <= D).length; n += recent;
+        if (recent < j.length) return { n, more: false };
+      }
+      if (n) return { n, more: true };
+    }
   }
-  return n;
+  let n = 0;
+  for (let page = 1; page <= 3; page++) {
+    const { j } = await ghJson(`/repos/${full}/events?per_page=100&page=${page}`);
+    if (!Array.isArray(j) || !j.length) return { n, more: false };
+    for (const e of j) { if (now - Date.parse(e.created_at) > D) return { n, more: false }; if (e.type === "WatchEvent") n++; }
+  }
+  return { n, more: true };
 }
 async function contributors(full) {
   const { r, j } = await ghJson(`/repos/${full}/contributors?per_page=100`);
@@ -223,7 +235,7 @@ function grade(rep) {
   else c.push({ k: "Contributors", max: 10, pts: r.contributors >= 5 ? 10 : r.contributors >= 2 ? 6 : 3,
     v: `${r.contributors}${r.contribMore ? "+" : ""} ${r.contributors === 1 ? "person" : "people"}${r.bots ? ` + ${r.bots} bot${r.bots > 1 ? "s" : ""}` : ""}` });
   c.push({ k: "Stars", max: 5, pts: r.stars >= 100 ? 5 : r.stars >= 20 ? 3 : 0,
-    v: `${r.stars.toLocaleString("en-US")}${r.stars24h != null ? ` · +${r.stars24h} in 24 h` : ""}` });
+    v: `${r.stars.toLocaleString("en-US")}${r.stars24h != null ? ` · +${r.stars24h}${r.stars24hMore ? "+" : ""} in 24 h` : ""}` });
   const s = rep.site;
   c.push({ k: "Site", max: 5, na: !s.listed, pts: s.listed && s.up ? 5 : 0, v: !s.listed ? "None listed" : s.up ? `Up · ${s.host}` : `Down · ${s.host}` });
   c.forEach(x => x.state = x.na ? "na" : x.pts >= x.max * .6 ? "pass" : x.pts > 0 ? "part" : "fail");
@@ -270,7 +282,7 @@ async function check(ca) {
   ]);
   rep.repo = {
     fullName: full, url: R.html_url, description: R.description || "", language: R.language, createdAt: R.created_at,
-    stars: R.stargazers_count, stars24h: s24, forks: R.forks_count, contributors: contrib.people, bots: contrib.bots, contribMore: contrib.more,
+    stars: R.stargazers_count, stars24h: s24 ? s24.n : null, stars24hMore: !!(s24 && s24.more), forks: R.forks_count, contributors: contrib.people, bots: contrib.bots, contribMore: contrib.more,
     lastCommitAt: lastC ? (lastC.commit?.committer?.date || lastC.commit?.author?.date) : null,
     lastCommitMsg: lastC ? String(lastC.commit?.message || "").split("\n")[0].slice(0, 120) : null,
     weekStart: grid.weekStart, weeks: grid.weeks, gridSource: grid.source, picked: found.picked, owner: R.owner.login,
