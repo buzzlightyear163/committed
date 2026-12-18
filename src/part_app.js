@@ -220,7 +220,7 @@ async function loadCoins() {
   const coins = j?.coins || [];
   $("#todayLamp").className = "lamp" + (j?.ok ? " live" : ""); $("#todayLamp").textContent = j?.ok ? "live" : "offline";
   $("#sCoins").className = "dot" + (j?.ok ? " on" : ""); $("#sCoinsT").textContent = j?.ok ? `Today's repo coins: ${coins.length}` : "Today's repo coins: offline";
-  if (j?.ok) $("#todayMeta").textContent = `Scanned ${j.scanned} pump.fun coins with a GitHub link · ${utc(j.builtAt)} · every 10 min.`;
+  if (j?.ok) $("#todayMeta").textContent = `${j.scanned} recent pump.fun coins with a repo found · updated ${utc(j.builtAt)} · every 15 min.`;
   if (!coins.length) {
     const msg = j?.ok ? "No pump.fun coins with a GitHub repo in the last 3 days right now. Paste any CA above." : "Couldn't load today's list. Paste any CA above.";
     $("#board").innerHTML = `<div class="empty">${msg}</div>`; $("#stripRun").innerHTML = `<span class="mut2">${msg}</span>`; $("#stripRun").style.animation = "none"; return;

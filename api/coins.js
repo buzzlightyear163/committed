@@ -1,48 +1,57 @@
-// GET /api/coins  →  today's pump.fun coins that link a GitHub repo, each with its real COMMITTED grade (cached 10 min)
-const { check, cached, getJson, githubRefs, send, D } = require("./_lib");
+// GET /api/coins  →  recent pump.fun coins with a real GitHub repo behind them, each graded live (cached 15 min)
+// Sources: fresh GitHub repos whose README posts a pump.fun CA, plus DexScreener profiles/boosts that link GitHub.
+const { check, cached, getJson, getText, ghJson, send, D } = require("./_lib");
 
+const CA_RE = /\b[1-9A-HJ-NP-Za-km-z]{32,44}pump\b/g;
 const hasGithub = s => /github\.com\/[A-Za-z0-9]/i.test(s || "");
-const PUMP = { headers: { accept: "application/json", origin: "https://pump.fun", referer: "https://pump.fun/" } };
 
-async function candidates() {
-  const out = new Map(), add = (ca, src) => { if (ca && !out.has(ca)) out.set(ca, src); };
-  const dex = await Promise.all([
-    getJson("https://api.dexscreener.com/token-profiles/latest/v1"),
-    getJson("https://api.dexscreener.com/token-boosts/latest/v1"),
-    getJson("https://api.dexscreener.com/token-boosts/top/v1"),
-  ]);
-  dex.flat().filter(Boolean).forEach(t => {
-    if (t.chainId !== "solana" || !/pump$/.test(t.tokenAddress || "")) return;
-    if (hasGithub(t.description) || (t.links || []).some(l => hasGithub(l.url))) add(t.tokenAddress, "dexscreener");
-  });
-  const q = "offset=0&limit=50&order=DESC&includeNsfw=false";
-  const pump = await Promise.all([
-    getJson(`https://frontend-api-v3.pump.fun/coins?${q}&sort=market_cap`, PUMP),
-    getJson(`https://frontend-api-v3.pump.fun/coins?${q}&sort=last_trade_timestamp`, PUMP),
-    getJson(`https://frontend-api-v3.pump.fun/coins?${q}&sort=market_cap&searchTerm=github`, PUMP),
-  ]);
-  pump.flat().filter(Boolean).forEach(c => {
-    const list = Array.isArray(c) ? c : [c];
-    list.forEach(x => { if (x && x.mint && (hasGithub(x.website) || hasGithub(x.twitter) || hasGithub(x.description))) add(x.mint, "pump.fun"); });
-  });
-  return [...out.keys()].slice(0, 24);
+async function fromGithub(now) {
+  const since = new Date(now - 3 * D).toISOString().slice(0, 10), out = new Set();
+  for (const q of [`pump.fun in:readme pushed:>=${since}`, `CA pump in:readme pushed:>=${since}`]) {
+    const { j } = await ghJson(`/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=30`).catch(() => ({ j: null }));
+    const repos = (j?.items || []).filter(r => !r.fork);
+    for (let i = 0; i < repos.length; i += 10) {
+      const texts = await Promise.all(repos.slice(i, i + 10).map(r => getText(`https://raw.githubusercontent.com/${r.full_name}/${r.default_branch}/README.md`, { timeout: 5000 })));
+      texts.forEach(t => (t.text.match(CA_RE) || []).slice(0, 2).forEach(ca => out.add(ca)));
+    }
+  }
+  return [...out];
+}
+async function fromDex() {
+  const lists = await Promise.all(["token-profiles/latest/v1", "token-boosts/latest/v1", "token-boosts/top/v1"].map(p => getJson(`https://api.dexscreener.com/${p}`)));
+  return lists.flat().filter(t => t && t.chainId === "solana" && /pump$/.test(t.tokenAddress || "") && (hasGithub(t.description) || (t.links || []).some(l => hasGithub(l.url)))).map(t => t.tokenAddress);
+}
+// one DexScreener call for up to 30 CAs: keep coins from the last 3 days, biggest first
+async function recent(cas, now) {
+  const keep = new Map();
+  for (let i = 0; i < cas.length; i += 30) {
+    const j = await getJson(`https://api.dexscreener.com/latest/dex/tokens/${cas.slice(i, i + 30).join(",")}`);
+    (j?.pairs || []).filter(p => p.chainId === "solana").forEach(p => {
+      const ca = p.baseToken.address, prev = keep.get(ca), mc = p.marketCap ?? p.fdv ?? 0;
+      if (!cas.includes(ca) || !p.pairCreatedAt || now - p.pairCreatedAt > 3 * D) return;
+      if (!prev || mc > prev) keep.set(ca, mc);
+    });
+  }
+  return [...keep.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
 }
 
 async function build() {
-  const cas = await candidates(), now = Date.now(), rows = [];
-  for (let i = 0; i < cas.length; i += 6) {
-    const part = await Promise.all(cas.slice(i, i + 6).map(ca => check(ca).catch(e => ({ ok: false, ca, error: e.message, rate: e.code === "RATE" }))));
-    rows.push(...part);
+  const now = Date.now();
+  const [gh, dex] = await Promise.all([fromGithub(now).catch(() => []), fromDex().catch(() => [])]);
+  const cas = await recent([...new Set([...gh, ...dex])], now);
+  const pick = cas.slice(0, 12), rows = [];
+  for (let i = 0; i < pick.length; i += 4) {
+    rows.push(...await Promise.all(pick.slice(i, i + 4).map(ca => check(ca, { lite: true }).catch(e => ({ ok: false, ca, rate: e.code === "RATE" })))));
   }
-  const coins = rows.filter(r => r.ok && r.repo && r.coin.createdAt && now - r.coin.createdAt <= 3 * D).map(r => ({
-    ca: r.ca, name: r.coin.name, symbol: r.coin.symbol, image: r.coin.image, createdAt: r.coin.createdAt, marketCap: r.coin.marketCap,
+  const coins = rows.filter(r => r.ok && r.repo).map(r => ({
+    ca: r.ca, name: r.coin.name, symbol: r.coin.symbol, createdAt: r.coin.createdAt, marketCap: r.coin.marketCap,
     repo: r.repo.fullName, stars: r.repo.stars, lastCommitAt: r.repo.lastCommitAt, postedCa: r.owner.postedCa,
     grade: r.grade.letter, pct: r.grade.pct, commits: r.grade.commits,
   })).sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0));
-  return { ok: true, builtAt: new Date(now).toISOString(), scanned: cas.length, rateLimited: rows.some(r => r.rate), coins };
+  return { ok: true, builtAt: new Date(now).toISOString(), scanned: cas.length, fromGithub: gh.length, fromDex: dex.length, rateLimited: rows.some(r => r.rate), coins };
 }
 
 module.exports = async (req, res) => {
-  try { const data = await cached("coins", 10 * 60e3, build); send(res, 200, data, 600); }
+  try { const data = await cached("coins", 15 * 60e3, build); send(res, 200, data, data.coins.length ? 900 : 120); }
   catch (e) { send(res, 502, { ok: false, error: "Could not build today's list. Try again soon.", coins: [] }); }
 };

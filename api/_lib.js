@@ -59,7 +59,7 @@ async function pumpCoin(ca) {
     links: [j.website, j.twitter, j.telegram].filter(Boolean), image: j.image_uri || null, marketCap: j.usd_market_cap ?? null };
 }
 async function coinInfo(ca) {
-  const [dex, pump] = await Promise.all([dexToken(ca).catch(() => null), pumpCoin(ca).catch(() => null)]);
+  const dex = await dexToken(ca).catch(() => null), pump = null;   // pump.fun's public coin API answers 404 from servers, so DexScreener is the source
   if (!dex && !pump) return null;
   const links = [...new Set([...(pump?.links || []), ...(dex?.links || [])].map(u => String(u).trim()).filter(Boolean))];
   return {
@@ -137,23 +137,22 @@ async function byName(coin) {
 function weekStartUTC(now) { const d = new Date(now); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.getTime(); }
 async function commitGrid(full, now) {
   const start = weekStartUTC(now) - 25 * 7 * D, today = new Date(now).setUTCHours(0, 0, 0, 0);
-  const weeks = Array.from({ length: 26 }, (_, w) => Array.from({ length: 7 }, (_, d) => (start + (w * 7 + d) * D > today ? null : 0)));
-  let source = "stats";
-  let res = await gh(`/repos/${full}/stats/commit_activity`);
-  if (res.status === 202) { await new Promise(r => setTimeout(r, 1500)); res = await gh(`/repos/${full}/stats/commit_activity`); }
-  const act = res.status === 200 ? await res.json() : null;
-  if (Array.isArray(act) && act.length) {
-    act.forEach(wk => { const w = Math.round((wk.week * 1000 - start) / (7 * D)); if (w >= 0 && w < 26) wk.days.forEach((n, d) => { if (weeks[w][d] !== null) weeks[w][d] = n; }); });
-  } else {
-    source = "commits";             // stats not ready: count the commits ourselves (up to 300)
-    const since = new Date(start).toISOString();
-    for (let page = 1; page <= 3; page++) {
-      const { j } = await ghJson(`/repos/${full}/commits?since=${since}&per_page=100&page=${page}`);
-      if (!Array.isArray(j) || !j.length) break;
-      j.forEach(c => { const t = Date.parse(c.commit?.author?.date || c.commit?.committer?.date); const i = Math.floor((t - start) / D);
-        const w = Math.floor(i / 7), d = i % 7; if (w >= 0 && w < 26 && weeks[w][d] !== null) weeks[w][d]++; });
-      if (j.length < 100) break;
-    }
+  const empty = () => Array.from({ length: 26 }, (_, w) => Array.from({ length: 7 }, (_, d) => (start + (w * 7 + d) * D > today ? null : 0)));
+  let weeks = empty(), source = "commits", full300 = false;
+  const since = new Date(start).toISOString();
+  for (let page = 1; page <= 3; page++) {
+    const { j } = await ghJson(`/repos/${full}/commits?since=${since}&per_page=100&page=${page}`);
+    if (!Array.isArray(j) || !j.length) break;
+    j.forEach(c => { const t = Date.parse(c.commit?.author?.date || c.commit?.committer?.date); const i = Math.floor((t - start) / D);
+      const w = Math.floor(i / 7), d = i % 7; if (w >= 0 && w < 26 && weeks[w][d] !== null) weeks[w][d]++; });
+    if (j.length < 100) break; if (page === 3) full300 = true;
+  }
+  if (full300) {                    // busy repo: GitHub's own weekly stats count everything
+    let res = await gh(`/repos/${full}/stats/commit_activity`);
+    if (res.status === 202) { await new Promise(r => setTimeout(r, 1500)); res = await gh(`/repos/${full}/stats/commit_activity`); }
+    const act = res.status === 200 ? await res.json() : null;
+    if (Array.isArray(act) && act.length) { weeks = empty(); source = "stats";
+      act.forEach(wk => { const w = Math.round((wk.week * 1000 - start) / (7 * D)); if (w >= 0 && w < 26) wk.days.forEach((n, d) => { if (weeks[w][d] !== null) weeks[w][d] = n; }); }); }
   }
   return { weekStart: new Date(start).toISOString().slice(0, 10), weeks, source };
 }
@@ -248,7 +247,7 @@ function grade(rep) {
 }
 
 // ---------- one full check ----------
-async function check(ca) {
+async function check(ca, { lite = false } = {}) {
   const now = Date.now();
   const coin = await coinInfo(ca);
   if (!coin) return { ok: false, ca, error: "Coin not found on DexScreener or pump.fun." };
@@ -278,7 +277,7 @@ async function check(ca) {
     ghJson(`/repos/${full}/commits?per_page=1`).then(x => x.j?.[0] || null),
     ghJson(`/users/${R.owner.login}`).then(x => x.j),
     readme(full, R.default_branch),
-    stars24h(full, R.stargazers_count, now),
+    lite ? null : stars24h(full, R.stargazers_count, now),
   ]);
   rep.repo = {
     fullName: full, url: R.html_url, description: R.description || "", language: R.language, createdAt: R.created_at,
@@ -298,7 +297,7 @@ async function check(ca) {
 
   // did the owner post this CA?
   const o = rep.owner;
-  if (rd && rd.text.includes(ca)) { o.postedCa = true; o.where = "README"; o.at = await caAddedAt(full, rd.path, ca).catch(() => null); }
+  if (rd && rd.text.includes(ca)) { o.postedCa = true; o.where = "README"; o.at = lite ? null : await caAddedAt(full, rd.path, ca).catch(() => null); }
   else if ((R.description || "").includes(ca) || (R.homepage || "").includes(ca)) { o.postedCa = true; o.where = "Repo description"; }
   else if (ownerU && (ownerU.bio || "").includes(ca)) { o.postedCa = true; o.where = "GitHub bio"; }
   else if (R.homepage && !/github\.com/i.test(R.homepage)) {
@@ -319,4 +318,4 @@ function send(res, status, body, cacheSec = 0) {
   res.status(status).send(JSON.stringify(body));
 }
 
-module.exports = { check, cached, isCA, send, getJson, githubRefs, RateLimited, D, H };
+module.exports = { check, cached, isCA, send, getJson, getText, ghJson, githubRefs, RateLimited, D, H };
