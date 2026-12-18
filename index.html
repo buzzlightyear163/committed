@@ -988,9 +988,10 @@ async function loadCoins() {
   const coins = j?.coins || [];
   $("#todayLamp").className = "lamp" + (j?.ok ? " live" : ""); $("#todayLamp").textContent = j?.ok ? "live" : "offline";
   $("#sCoins").className = "dot" + (j?.ok ? " on" : ""); $("#sCoinsT").textContent = j?.ok ? `Today's repo coins: ${coins.length}` : "Today's repo coins: offline";
-  if (j?.ok) $("#todayMeta").textContent = `${coins.length} recent pump.fun coin${coins.length === 1 ? "" : "s"} with a repo found · updated ${utc(j.builtAt)} · every 15 min.`;
+  if (j?.ok) $("#todayMeta").textContent = `${coins.length} recent pump.fun coin${coins.length === 1 ? "" : "s"} with a repo found · updated ${utc(j.builtAt)}${j.stale ? " (GitHub is limiting requests, showing the last list)" : ""} · every 15 min.`;
   if (!coins.length) {
-    const msg = j?.ok ? "No pump.fun coins with a GitHub repo in the last 3 days right now. Paste any CA above." : "Couldn't load today's list. Paste any CA above.";
+    const msg = j?.rateLimited ? "GitHub is limiting requests right now. The list is back in a few minutes. Paste any CA above."
+      : j?.ok ? "No pump.fun coins with a GitHub repo in the last 3 days right now. Paste any CA above." : "Couldn't load today's list. Paste any CA above.";
     $("#board").innerHTML = `<div class="empty">${msg}</div>`; $("#stripRun").innerHTML = `<span class="mut2">${msg}</span>`; $("#stripRun").style.animation = "none"; return;
   }
   const now = Date.now();

@@ -51,7 +51,21 @@ async function build() {
   return { ok: true, builtAt: new Date(now).toISOString(), scanned: cas.length, fromGithub: gh.length, fromDex: dex.length, rateLimited: rows.some(r => r.rate), coins };
 }
 
+// keep the last good list per instance: if GitHub throttles a rebuild, show that instead of an empty board
+const state = global.__coins || (global.__coins = { good: null, last: null, until: 0, p: null });
+async function get() {
+  if (state.last && state.until > Date.now()) return state.last;
+  if (!state.p) state.p = build().then(d => {
+    const throttled = d.rateLimited && !d.coins.length;
+    if (!throttled && d.coins.length) state.good = d;
+    state.last = throttled && state.good ? { ...state.good, stale: true, rateLimited: true } : d;
+    state.until = Date.now() + (throttled ? 2 : 15) * 60e3;
+    return state.last;
+  }).finally(() => { state.p = null; });
+  return state.p;
+}
+
 module.exports = async (req, res) => {
-  try { const data = await cached("coins", 15 * 60e3, build); send(res, 200, data, data.coins.length ? 900 : 120); }
+  try { const data = await get(); send(res, 200, data, data.coins.length && !data.rateLimited ? 900 : 120); }
   catch (e) { send(res, 502, { ok: false, error: "Could not build today's list. Try again soon.", coins: [] }); }
 };
