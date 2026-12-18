@@ -2,6 +2,7 @@ const CONFIG = {
   ca: "",                                   // $COMMITTED CA, set at launch
   x: "https://x.com/",                      // the coin's X account
   site: location.origin,                    // used in the share post
+  api: "",                                  // API base: "" on the COMMITTED site, the site's URL in a copy elsewhere
   featured: "Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump",   // GopherTube: shown in the hero
   theme: document.documentElement.dataset.theme,
 };
@@ -124,7 +125,7 @@ function revealLines(done) {
 const reports = new Map();
 async function fetchReport(ca) {
   if (reports.has(ca)) return reports.get(ca);
-  const r = await fetch(`/api/check?ca=${encodeURIComponent(ca)}`);
+  const r = await fetch(`${CONFIG.api}/api/check?ca=${encodeURIComponent(ca)}`);
   const j = await r.json().catch(() => ({ ok: false, error: "Could not reach COMMITTED. Try again." }));
   if (j.ok) reports.set(ca, j);
   return j;
@@ -217,7 +218,7 @@ $("#rules").innerHTML = `<div class="rr hd"><span>Check</span><span>What counts<
 /* ---------- today's repo coins: strip + board ---------- */
 function gl(letter) { return `<span class="gl1" style="--g:${GCOL[letter] || "var(--faint)"}">${letter || "?"}</span>`; }
 async function loadCoins() {
-  let j = null; try { j = await (await fetch("/api/coins")).json(); } catch {}
+  let j = null; try { j = await (await fetch(`${CONFIG.api}/api/coins`)).json(); } catch {}
   const coins = j?.coins || [];
   $("#todayLamp").className = "lamp" + (j?.ok ? " live" : ""); $("#todayLamp").textContent = j?.ok ? "live" : "offline";
   $("#sCoins").className = "dot" + (j?.ok ? " on" : ""); $("#sCoinsT").textContent = j?.ok ? `Today's repo coins: ${coins.length}` : "Today's repo coins: offline";
