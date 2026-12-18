@@ -900,7 +900,7 @@ async function fetchReport(ca) {
 function monthLabels(weekStart) {
   const start = Date.parse(weekStart + "T00:00:00Z"); let prev = -1, out = "";
   for (let w = 0; w < 26; w++) { const d = new Date(start + w * 7 * D), m = d.getUTCMonth();
-    out += `<span>${m !== prev && w < 24 ? d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }) : ""}</span>`; prev = m; }
+    out += `<span>${m !== prev && w <= 24 ? d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }) : ""}</span>`; prev = m; }
   return out;
 }
 const lvc = n => n == null ? "f" : n === 0 ? "" : n === 1 ? "l1" : n <= 3 ? "l2" : n <= 8 ? "l3" : "l4";
@@ -938,12 +938,13 @@ async function runCheck(ca, from) {
   if (!isCA(ca)) { hint.textContent = "That doesn't look like a Solana CA."; hint.className = "hint err"; return; }
   hint.className = "hint"; hint.textContent = "Checking the coin, its links and the repo…"; $("#checkLamp").className = "lamp live"; $("#checkLamp").textContent = "checking";
   $("#cIn").value = ca;
-  if (from === "hero") document.getElementById("check").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  const toReport = () => scrollTo({ top: $("#rc").getBoundingClientRect().top + scrollY - 84, behavior: reduce ? "auto" : "smooth" });
+  if (from === "hero") toReport();
   const rep = await fetchReport(ca).catch(() => ({ ok: false, error: "Could not reach COMMITTED. Try again." }));
   $("#checkLamp").className = "lamp"; $("#checkLamp").textContent = "ready";
   if (!rep.ok) { hint.textContent = rep.error; hint.className = "hint err"; $("#cHint").textContent = rep.error; $("#cHint").className = "hint err"; return; }
   hint.textContent = ""; $("#cHint").textContent = "";
-  renderFull(rep); history.replaceState(null, "", "#ca=" + ca);
+  renderFull(rep); history.replaceState(null, "", "#ca=" + ca); toReport();
 }
 $("#hForm").onsubmit = e => { e.preventDefault(); runCheck($("#hIn").value, "hero"); };
 $("#cForm").onsubmit = e => { e.preventDefault(); runCheck($("#cIn").value, "check"); };
@@ -986,7 +987,7 @@ async function loadCoins() {
   const coins = j?.coins || [];
   $("#todayLamp").className = "lamp" + (j?.ok ? " live" : ""); $("#todayLamp").textContent = j?.ok ? "live" : "offline";
   $("#sCoins").className = "dot" + (j?.ok ? " on" : ""); $("#sCoinsT").textContent = j?.ok ? `Today's repo coins: ${coins.length}` : "Today's repo coins: offline";
-  if (j?.ok) $("#todayMeta").textContent = `${j.scanned} recent pump.fun coins with a repo found · updated ${utc(j.builtAt)} · every 15 min.`;
+  if (j?.ok) $("#todayMeta").textContent = `${coins.length} recent pump.fun coin${coins.length === 1 ? "" : "s"} with a repo found · updated ${utc(j.builtAt)} · every 15 min.`;
   if (!coins.length) {
     const msg = j?.ok ? "No pump.fun coins with a GitHub repo in the last 3 days right now. Paste any CA above." : "Couldn't load today's list. Paste any CA above.";
     $("#board").innerHTML = `<div class="empty">${msg}</div>`; $("#stripRun").innerHTML = `<span class="mut2">${msg}</span>`; $("#stripRun").style.animation = "none"; return;
@@ -1018,12 +1019,12 @@ async function shareImage(rep) {
   const tx = 640; x.fillStyle = T.ink; x.font = F(600, 44); x.fillText(rep.coin.name.slice(0, 18), tx, 200);
   x.fillStyle = T.muted; x.font = F(400, 20); x.fillText(`$${rep.coin.symbol} · ${short(rep.ca)}`, tx, 236);
   x.fillStyle = GCOL[gr.letter]; x.font = F(700, 30); x.fillText(`Grade ${gr.letter}`, tx, 296); x.fillStyle = T.ink; x.font = F(400, 18); x.fillText(verdict(gr).slice(0, 52), tx + 150, 294);
-  let y = 350;
+  let y = 340;
   gr.checks.slice(0, 6).forEach(ch => {
     x.fillStyle = ch.state === "pass" ? T.accent : ch.state === "fail" ? T.red : ch.state === "part" ? "#b8730c" : T.muted;
     x.font = F(700, 19); x.fillText(sign(ch.state), tx, y);
     x.fillStyle = ch.state === "na" ? T.muted : T.ink; x.font = F(400, 19); x.fillText(ch.k, tx + 28, y);
-    x.fillStyle = T.muted; x.font = F(400, 15); x.fillText(String(ch.v).slice(0, 44), tx + 28, y + 22); y += 50;
+    x.fillStyle = T.muted; x.font = F(400, 15); x.fillText(String(ch.v).slice(0, 44), tx + 28, y + 21); y += 46;
   });
   x.fillStyle = T.muted; x.font = F(400, 16); x.fillText(`${rep.repo ? rep.repo.fullName + " · " : ""}checked ${utc(rep.checkedAt)}`, 70, 620);
   x.textAlign = "right"; x.fillStyle = T.ink; x.font = F(500, 16); x.fillText(CONFIG.site.replace(/^https?:\/\//, ""), W - 70, 620);
