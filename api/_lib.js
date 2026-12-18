@@ -110,6 +110,30 @@ async function resolveRepo(refs) {
   return null;
 }
 
+const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+async function readmeHas(full, branch, ca) { const r = await readme(full, branch || "HEAD"); return r && r.text.includes(ca) ? r : null; }
+// the coin links an X account: is there a GitHub account with the same name, and a repo of theirs with this CA in the README?
+async function byHandle(handle, coin) {
+  const { j: u } = await ghJson(`/users/${handle}`);
+  if (!u || !u.login) return null;
+  const { j: repos } = await ghJson(`/users/${u.login}/repos?per_page=100&sort=pushed`);
+  const own = (repos || []).filter(r => !r.fork), nm = norm(coin.name), sy = norm(coin.symbol);
+  const named = r => norm(r.name) === nm || norm(r.name) === sy;
+  const top = [...own].sort((a, b) => named(b) - named(a) || b.stargazers_count - a.stargazers_count).slice(0, 8);
+  for (const r of top) if (await readmeHas(r.full_name, r.default_branch, coin.ca)) return { repo: r, picked: "x-readme", handle };
+  if ((u.twitter_username || "").toLowerCase() === handle.toLowerCase()) { const m = own.find(named); if (m) return { repo: m, picked: "x-name", handle }; }
+  return null;
+}
+// last resort: a repo with the coin's name. Only counts as the owner's if its README has this CA.
+async function byName(coin) {
+  if (norm(coin.name).length < 4) return null;
+  const { j } = await ghJson(`/search/repositories?q=${encodeURIComponent(coin.name + " in:name")}&sort=stars&order=desc&per_page=5`);
+  const items = (j?.items || []).filter(r => !r.fork);
+  for (const r of items) if (await readmeHas(r.full_name, r.default_branch, coin.ca)) return { repo: r, picked: "name-readme" };
+  const exact = items.find(r => norm(r.name) === norm(coin.name));
+  return exact ? { repo: exact, picked: "name" } : null;
+}
+
 function weekStartUTC(now) { const d = new Date(now); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.getTime(); }
 async function commitGrid(full, now) {
   const start = weekStartUTC(now) - 25 * 7 * D, today = new Date(now).setUTCHours(0, 0, 0, 0);
@@ -204,8 +228,11 @@ function grade(rep) {
   c.push({ k: "Site", max: 5, na: !s.listed, pts: s.listed && s.up ? 5 : 0, v: !s.listed ? "None listed" : s.up ? `Up · ${s.host}` : `Down · ${s.host}` });
   c.forEach(x => x.state = x.na ? "na" : x.pts >= x.max * .6 ? "pass" : x.pts > 0 ? "part" : "fail");
   const scored = c.filter(x => !x.na), pct = Math.round(sum(scored.map(x => x.pts)) / sum(scored.map(x => x.max)) * 100);
-  const letter = pct >= 85 ? "A" : pct >= 70 ? "B" : pct >= 55 ? "C" : pct >= 40 ? "D" : "F";
-  return { letter, pct, checks: c, commits, thisWeek, passed: c.filter(x => x.state === "pass").length, total: scored.length, na: c.length - scored.length };
+  let letter = pct >= 85 ? "A" : pct >= 70 ? "B" : pct >= 55 ? "C" : pct >= 40 ? "D" : "F", capped = false;
+  // a great repo is not the dev's coin: without the owner's CA the grade stops at C (B if the coin only links the owner's X post)
+  if (c[0].state === "fail" && (letter === "A" || letter === "B")) { letter = "C"; capped = true; }
+  if (c[0].state === "part" && letter === "A") { letter = "B"; capped = true; }
+  return { letter, pct, capped, checks: c, commits, thisWeek, passed: c.filter(x => x.state === "pass").length, total: scored.length, na: c.length - scored.length };
 }
 
 // ---------- one full check ----------
@@ -226,7 +253,9 @@ async function check(ca) {
     ...githubRefs(siteHtml),
   ];
   const x = xHandle(coin.links);
-  const found = refs.length ? await resolveRepo(refs) : null;
+  let found = refs.length ? await resolveRepo(refs) : null;
+  if (!found && x) found = await byHandle(x.handle, coin).catch(e => { if (e.code === "RATE") throw e; return null; });
+  if (!found) found = await byName(coin).catch(e => { if (e.code === "RATE") throw e; return null; });
   const rep = { ok: true, ca, checkedAt: new Date(now).toISOString(), coin: { ...coin, x }, site, repo: null, owner: { postedCa: false }, notes: [] };
   if (!found) { rep.grade = grade(rep); return rep; }
 
@@ -246,7 +275,14 @@ async function check(ca) {
     lastCommitMsg: lastC ? String(lastC.commit?.message || "").split("\n")[0].slice(0, 120) : null,
     weekStart: grid.weekStart, weeks: grid.weeks, gridSource: grid.source, picked: found.picked, owner: R.owner.login,
   };
-  if (found.picked === "profile") rep.notes.push(`Only a GitHub profile was linked, so this is ${R.owner.login}'s most-starred repo.`);
+  const NOTE = {
+    profile: `Only a GitHub profile was linked, so this is ${R.owner.login}'s most-starred repo.`,
+    "x-readme": `Found through the coin's X link: @${found.handle} has a repo with this CA in its README.`,
+    "x-name": `Found through the coin's X link: @${found.handle} on GitHub has a repo with the coin's name.`,
+    "name-readme": "Found by name on GitHub. Its README has this CA.",
+    name: "Found by name on GitHub only. The coin doesn't link this repo, so it may belong to someone else.",
+  };
+  if (NOTE[found.picked]) rep.notes.push(NOTE[found.picked]);
 
   // did the owner post this CA?
   const o = rep.owner;

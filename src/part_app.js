@@ -16,6 +16,7 @@ const utc = iso => new Date(iso).toISOString().slice(11, 16) + " UTC";
 const isCA = s => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s || "");
 const GCOL = { A: "#2f9e4f", B: "#4f8f2f", C: "#b8730c", D: "#c9452e", F: "#c9452e" };
 const VERDICT = { A: "The dev is shipping.", B: "Mostly shipping.", C: "Some signs of life.", D: "Barely shipping.", F: "Not shipping." };
+const verdict = g => g.capped ? "The repo ships. No sign its owner is behind this coin." : VERDICT[g.letter];
 const WORD = { A: "SHIPPING", B: "MOSTLY", C: "SLOW", D: "BARELY", F: "NOT" };
 const sign = s => s === "pass" ? "+" : s === "fail" ? "−" : s === "part" ? "~" : "·";
 
@@ -155,7 +156,7 @@ function renderFull(rep) {
     <div class="rc-hd"><div><div class="nm">${esc(c.name)}<small>$${esc(c.symbol)}</small></div>
       <div class="sub">${short(rep.ca)} · ${esc(c.platform)} · mcap ${usd(c.marketCap)}${age ? " · " + age : ""}${r ? " · " + esc(r.fullName) : ""}</div></div>
       <div class="links">${links}</div></div>
-    <div class="rc-main"><div class="gbox" id="gbox"><div><div class="vd" style="color:${GCOL[g.letter]}">${VERDICT[g.letter]}</div><div class="pc">Score <b>${g.pct}%</b> · ${g.passed} of ${g.total} checks passed${g.na ? ` · ${g.na} n/a` : ""}</div></div></div>${graph}</div>
+    <div class="rc-main"><div class="gbox" id="gbox"><div><div class="vd" style="color:${GCOL[g.letter]}">${verdict(g)}</div><div class="pc">Score <b>${g.pct}%</b> · ${g.passed} of ${g.total} checks passed${g.na ? ` · ${g.na} n/a` : ""}</div></div></div>${graph}</div>
     <div class="checks2">${rows}</div>
     ${(rep.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join("")}
     <div class="rc-ft"><span class="msg">${r && r.lastCommitMsg ? `Last commit: <b>${esc(r.lastCommitMsg)}</b>` : ""} ${rep.snapshot ? `· snapshot ${utc(rep.checkedAt)}` : `· checked ${utc(rep.checkedAt)}`}</span>
@@ -207,6 +208,7 @@ const RULES = [
   ["Contributors", "5+ people, 2–4 people or a solo dev.", 10],
   ["Stars", "100+ or 20+ stars. New stars in the last 24 h are shown, not scored.", 5],
   ["Site", "The coin's website answers. Left out if the coin has no site.", 5],
+  ["Owner cap", "No CA from the owner: the grade stops at C, however good the repo is. Only an X post by the owner: it stops at B.", "cap"],
 ];
 $("#rules").innerHTML = `<div class="rr hd"><span>Check</span><span>What counts</span><span>Points</span></div>` +
   RULES.map(([k, v, p]) => `<div class="rr"><span>${k}</span><span>${v}</span><span>${p}</span></div>`).join("");
@@ -249,7 +251,7 @@ async function shareImage(rep) {
   x.fillStyle = T.muted; x.font = F(400, 18); x.fillText("Is the dev actually shipping?", 250, 92);
   const tx = 640; x.fillStyle = T.ink; x.font = F(600, 44); x.fillText(rep.coin.name.slice(0, 18), tx, 200);
   x.fillStyle = T.muted; x.font = F(400, 20); x.fillText(`$${rep.coin.symbol} · ${short(rep.ca)}`, tx, 236);
-  x.fillStyle = GCOL[gr.letter]; x.font = F(700, 30); x.fillText(`Grade ${gr.letter} · ${VERDICT[gr.letter]}`, tx, 296);
+  x.fillStyle = GCOL[gr.letter]; x.font = F(700, 30); x.fillText(`Grade ${gr.letter}`, tx, 296); x.fillStyle = T.ink; x.font = F(400, 18); x.fillText(verdict(gr).slice(0, 52), tx + 150, 294);
   let y = 350;
   gr.checks.slice(0, 6).forEach(ch => {
     x.fillStyle = ch.state === "pass" ? T.accent : ch.state === "fail" ? T.red : ch.state === "part" ? "#b8730c" : T.muted;
