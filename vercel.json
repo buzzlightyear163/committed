@@ -1,0 +1,4 @@
+{
+  "functions": { "api/coins.js": { "maxDuration": 60 }, "api/check.js": { "maxDuration": 30 } },
+  "cleanUrls": true
+}

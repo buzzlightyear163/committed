@@ -1,0 +1,151 @@
+<body>
+
+<header class="top" id="top"><div class="wrap">
+  <a class="brand" href="#hero"><canvas id="logo"></canvas>COMMITTED</a>
+  <nav class="nav"><a href="#why">Why</a><a href="#check">Check</a><a href="#today">Today</a><a href="#grading">Grading</a><a href="#token">Token</a><a href="#faq">FAQ</a></nav>
+  <span class="live"><i class="dot" id="topDot"></i><span id="topLive">Connecting…</span></span>
+  <a class="btn" id="buyTop" href="#token">Buy</a>
+</div></header>
+
+<section class="hero2" id="hero">
+  <canvas class="bg" id="heroBg"></canvas>
+  <div class="wrap">
+    <div>
+      <div class="prompt"><span><span class="who">anon@committed ~ </span>%</span> <span class="cmd" id="typed"></span><span class="cur"></span></div>
+      <h1>Is the dev<br>actually<br><b>shipping?</b></h1>
+      <p class="lede">Paste a CA. COMMITTED finds the GitHub repo behind the coin and grades it <b>A–F</b> on real commits, stars, contributors and whether the owner posted the CA.</p>
+      <form class="inbar" id="hForm"><span class="pre">ca</span><input id="hIn" placeholder="Paste a Solana CA" autocomplete="off" spellcheck="false" aria-label="contract address" maxlength="60"><button>▶ <span>check</span></button></form>
+      <div class="hint" id="heroHint"></div>
+      <div class="try" id="tryHero"><span>Or try:</span>
+        <button class="chip" data-ca="Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump">GopherTube</button>
+        <button class="chip" data-ca="2tBxLdnBdNfRaApccbymEQ45fNfRuYKgapNXBQqapump">"CA POSTED BY OWNER"</button>
+      </div>
+      <div class="liveline"><i class="dot" id="lineDot"></i><span id="liveline">Checking GopherTube…</span></div>
+    </div>
+
+    <div class="right">
+      <div class="vis" id="heroVis"><div class="cap"><span>Commits · last 26 weeks</span><span><i class="red-tick"></i>Coin launched</span></div></div>
+      <div class="term report" id="report">
+        <div class="bar"><i></i><i></i><i></i>&nbsp;report · <b id="rRepo"></b><span id="rTime"></span></div>
+        <div class="body" id="rBody"></div>
+      </div>
+    </div>
+  </div>
+  <div class="statusrow"><div class="wrap"><span><i class="dot" id="sGh"></i><em id="sGhT">Repo data: GitHub</em></span><span><i class="dot" id="sCoins"></i><em id="sCoinsT">Today's repo coins</em></span><span><i class="dot on"></i>Every number is real</span><span class="ca" id="caRow" hidden>ca <code id="ca"></code> <button class="chip" id="copy">copy</button></span></div></div>
+</section>
+
+<div class="strip" id="strip"><div class="run" id="stripRun"><span class="mut">Grading today's repo coins on pump.fun…</span></div></div>
+
+<section class="sess" id="why"><div class="wrap">
+  <div class="rail">
+    <div class="n">01</div>
+    <div class="cmd">anon@committed ~ % <b>committed why</b></div>
+    <h2>Anyone can launch a coin on your repo.</h2>
+    <p>Traders want coins with a real product behind them. So every repo that trends on GitHub gets a coin within hours, usually from strangers.</p>
+    <ol class="beats on-all">
+      <li><b>01</b>A repo starts trending on GitHub.</li>
+      <li><b>02</b>Strangers launch coins on it. The first $GTUBE came a full day before the dev picked one.</li>
+      <li><b>03</b>The copies name themselves "CA POSTED BY OWNER" and "DEV ONBOARDED".</li>
+      <li><b>04</b>Only one CA is in the owner's README. COMMITTED shows you which.</li>
+    </ol>
+  </div>
+  <div class="out">
+    <div class="storybox">
+      <div class="hd"><span>DexScreener search · <b>GTUBE</b></span><span class="tag">snapshot 18 Dec 07:45 UTC</span></div>
+      <div class="copies" id="copies"></div>
+      <div class="foot">17 Solana coins used the $GTUBE ticker by 07:45 UTC. One CA is in the owner's README.</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sess" id="check"><div class="wrap">
+  <div class="rail">
+    <div class="n">02</div>
+    <div class="cmd">anon@committed ~ % <b>committed check</b> <span class="lamp" id="checkLamp">ready</span></div>
+    <h2>Paste a CA. Get the report card.</h2>
+    <p>COMMITTED reads the coin's links on pump.fun and DexScreener, follows them to the GitHub repo and grades what it finds. No repo, no grade above F.</p>
+    <div class="ctl">
+      <div class="k">How it finds the repo</div>
+      <p style="font-size:12.5px">Links on pump.fun and DexScreener, the coin's description and the coin's own website. If only a GitHub profile is linked, it takes that account's most-starred repo and says so.</p>
+    </div>
+  </div>
+  <div class="out">
+    <form class="inbar" id="cForm" style="max-width:none;box-shadow:none"><span class="pre">ca</span><input id="cIn" placeholder="Paste a Solana CA" autocomplete="off" spellcheck="false" aria-label="contract address" maxlength="60"><button>▶ <span>check</span></button></form>
+    <div class="hint" id="cHint"></div>
+    <div class="rc" id="rc"></div>
+  </div>
+</div></section>
+
+<section class="sess" id="today"><div class="wrap">
+  <div class="rail">
+    <div class="n">03</div>
+    <div class="cmd">anon@committed ~ % <b>committed ls --today</b> <span class="lamp" id="todayLamp">loading</span></div>
+    <h2>Today's repo coins.</h2>
+    <p>pump.fun coins from the last few days that link a GitHub repo, graded live. Biggest market cap first. Tap one for the full report.</p>
+    <div class="ctl"><div class="k">Updated</div><p style="font-size:12.5px" id="todayMeta">Every 10 minutes.</p></div>
+  </div>
+  <div class="out"><div class="list" id="board"><div class="empty">Grading today's repo coins…<br><span class="acc">committed ls --today</span></div></div></div>
+</div></section>
+
+<section class="sess" id="grading"><div class="wrap">
+  <div class="rail">
+    <div class="n">04</div>
+    <div class="cmd">anon@committed ~ % <b>committed --rules</b></div>
+    <h2>How the grade works.</h2>
+    <p>Seven checks, all from public data. Points add up to a score, the score sets the letter. A check with no data, like a coin with no website, is left out instead of counted as zero.</p>
+  </div>
+  <div class="out">
+    <div class="rules" id="rules"></div>
+    <div class="facts">
+      <div><div class="k">A</div><div class="v">85% and up</div></div>
+      <div><div class="k">B</div><div class="v">70–84%</div></div>
+      <div><div class="k">C · D</div><div class="v">55–69% · 40–54%</div></div>
+      <div><div class="k">F</div><div class="v">Under 40%, or no repo</div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sess" id="token"><div class="wrap">
+  <div class="rail">
+    <div class="n">05</div>
+    <div class="cmd">anon@committed ~ % <b>committed token</b></div>
+    <h2>$COMMITTED.</h2>
+    <p>The coin behind the checker. Checks are free for everyone, holder or not.</p>
+    <div class="ctl" style="flex-direction:row;flex-wrap:wrap">
+      <a class="btn pri" id="buy" href="#">Buy on pump.fun</a><a class="btn" id="xlink" href="#">Follow on X</a>
+    </div>
+  </div>
+  <div class="out">
+    <div class="bigstats">
+      <div><div class="k">Ticker</div><div class="v">$COMMITTED</div></div>
+      <div><div class="k">Chain</div><div class="v">Solana</div></div>
+      <div><div class="k">Launch</div><div class="v">pump.fun</div></div>
+      <div><div class="k">Supply</div><div class="v">1B</div></div>
+    </div>
+    <div class="callout" id="caBox" hidden><p>CA <span id="caBig"></span></p><button class="btn" id="copy2">Copy CA</button></div>
+  </div>
+</div></section>
+
+<section class="sess" id="faq"><div class="wrap">
+  <div class="rail">
+    <div class="n">06</div>
+    <div class="cmd">anon@committed ~ % <b>man committed</b></div>
+    <h2>The fine print.</h2>
+    <p>What it checks, where the data comes from, and what a grade does not mean.</p>
+  </div>
+  <div class="out man">
+    <details open><summary>Is an A a reason to buy?</summary><p>No. The grade says whether a real repo is behind the coin and whether its dev is shipping code. It says nothing about price. Not financial advice.</p></details>
+    <details><summary>Where does the data come from?</summary><p>GitHub's public API for the repo, commits, stars, contributors and the owner's profile. DexScreener and pump.fun for the coin and its links. The coin's own website for the site check. Every number on this page comes from those sources, live.</p></details>
+    <details><summary>What does "owner posted the CA" mean?</summary><p>The exact CA appears somewhere only the repo owner controls: the README, the repo description, the owner's GitHub bio or the owner's site. For the README, COMMITTED also finds the commit that added it, so you can see if it came before or after launch. If the coin only links an X post by the owner, it gets half the points, because the CA in that post can't be verified here.</p></details>
+    <details><summary>Why did a coin get an F?</summary><p>Usually because no GitHub repo is linked anywhere: not on pump.fun, not on DexScreener, not on the coin's site. Without a repo there is nothing to grade.</p></details>
+    <details><summary>Can a dev fake commits?</summary><p>Commits can be padded, which is why commits are only 15 of 100 points. Who posted the CA, repo age versus coin age, contributors and stars are much harder to fake on launch day.</p></details>
+    <details><summary>Why is a check marked n/a?</summary><p>Some coins have no website, and GitHub doesn't list contributors for very large repos. Those checks are left out of the score instead of counting as zero.</p></details>
+    <details><summary>Do I need a wallet?</summary><p>No. Paste a CA and read. COMMITTED never asks you to connect or sign anything.</p></details>
+  </div>
+</div></section>
+
+<footer class="f2"><div class="wrap">
+  <div class="big">Is the dev actually<br><b>shipping?</b></div>
+  <div style="margin-top:34px"><a class="btn pri" href="#check">Check a CA</a></div>
+  <div class="fine"><span>$COMMITTED · Solana</span><span>Not financial advice</span><span>Data: GitHub · DexScreener · pump.fun</span><span id="cafoot"></span></div>
+</div></footer>
