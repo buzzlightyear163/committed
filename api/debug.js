@@ -2,13 +2,14 @@
 module.exports = async (req, res) => {
   const H = { accept: "application/json", origin: "https://pump.fun", referer: "https://pump.fun/", "user-agent": "Mozilla/5.0 committed-checker" };
   const urls = [
-    "https://frontend-api-v3.pump.fun/coins?offset=0&limit=50&sort=market_cap&order=DESC&includeNsfw=false",
-    "https://frontend-api-v3.pump.fun/coins?offset=0&limit=50&sort=last_trade_timestamp&order=DESC&includeNsfw=false",
-    "https://frontend-api-v3.pump.fun/coins?offset=0&limit=50&sort=market_cap&order=DESC&includeNsfw=false&searchTerm=github",
-    "https://frontend-api-v3.pump.fun/coins/currently-live?offset=0&limit=50&includeNsfw=false",
-    "https://frontend-api-v3.pump.fun/coins/Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump",
-    "https://api.dexscreener.com/token-profiles/latest/v1",
-    "https://api.dexscreener.com/token-boosts/top/v1",
+    "https://frontend-api-v3.pump.fun/coins/Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump?sync=true",
+    "https://frontend-api.pump.fun/coins/Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump",
+    "https://frontend-api-v2.pump.fun/coins/Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump",
+    "https://frontend-api-v3.pump.fun/coins/search?offset=0&limit=50&sort=market_cap&order=DESC&includeNsfw=false&searchTerm=github",
+    "https://frontend-api-v3.pump.fun/coins/for-you?offset=0&limit=50&includeNsfw=false",
+    "https://frontend-api-v3.pump.fun/coins/top-runners",
+    "https://advanced-api-v2.pump.fun/coins/list?sortBy=marketCap&limit=50",
+    "https://frontend-api-v3.pump.fun/coins/currently-live?offset=0&limit=200&includeNsfw=false",
   ];
   const out = [];
   for (const u of urls) {
