@@ -2,6 +2,8 @@
 
 Klistra in en CA. COMMITTED hittar GitHub-repot bakom coinet och ger betyg A–F på riktig data.
 
+Live: https://comitted.fun (www.comitted.fun skickas vidare dit; DNS hos Porkbun pekar på Vercel).
+
 ## Vad som finns
 | Del | Fil | Källa |
 |---|---|---|
