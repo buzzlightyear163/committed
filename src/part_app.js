@@ -149,7 +149,7 @@ function renderFull(rep) {
     graph = `<div class="cg"><div class="hd"><span>Commits · last 26 weeks</span><span><b>${g.commits}</b> total · <b>${g.thisWeek}</b> this week</span></div>
       <div class="months">${monthLabels(r.weekStart)}</div><div class="grid">${cells}</div><div class="ticks">${ticks}</div>
       <div class="lg"><span><i style="background:var(--red)"></i>Coin launched</span><span>Less <i style="background:#e4dac7"></i><i style="background:#bfe0bf"></i><i style="background:#7cc48a"></i><i style="background:#2f9e4f"></i><i style="background:#1b6a35"></i> More</span></div></div>`;
-  } else graph = `<div class="cg"><div class="hd"><span>No GitHub repo found</span></div><p style="font-size:13px;color:var(--muted);line-height:1.7">No repo is linked on pump.fun, on DexScreener, in the description or on the coin's website. Without a repo there is nothing to grade.</p></div>`;
+  } else graph = `<div class="cg"><div class="hd"><span>No GitHub repo found</span></div><p style="font-size:13px;color:var(--muted);line-height:1.7">No repo is linked in the coin's links on DexScreener or on the coin's website. Without a repo there is nothing to grade.</p></div>`;
   const rows = g.checks.map(x => `<div class="crow ${x.state}"><span class="s">${sign(x.state)}</span><span class="k2">${esc(x.k)}</span><span class="v">${esc(x.v)}</span><span class="p">${x.na ? "n/a" : x.pts + "/" + x.max}</span></div>`).join("");
   $("#rc").innerHTML = `
     <div class="rc-hd"><div><div class="nm">${esc(c.name)}<small>$${esc(c.symbol)}</small></div>

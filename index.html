@@ -409,10 +409,10 @@ footer.f2 .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:60px;font-size:1
     <div class="n">02</div>
     <div class="cmd">anon@committed ~ % <b>committed check</b> <span class="lamp" id="checkLamp">ready</span></div>
     <h2>Paste a CA. Get the report card.</h2>
-    <p>COMMITTED reads the coin's links on pump.fun and DexScreener, follows them to the GitHub repo and grades what it finds. No repo, no grade above F.</p>
+    <p>COMMITTED reads the coin's links on DexScreener, follows them to the GitHub repo and grades what it finds. No repo, no grade above F.</p>
     <div class="ctl">
       <div class="k">How it finds the repo</div>
-      <p style="font-size:12.5px">First the links on pump.fun and DexScreener, the coin's description and its website. Then the coin's X account, if a GitHub account has the same name. Last, a repo with the coin's name. The report always says how the repo was found.</p>
+      <p style="font-size:12.5px">First the coin's links on DexScreener and its website. Then the coin's X account, if a GitHub account has the same name. Last, a repo with the coin's name. The report always says how the repo was found.</p>
     </div>
   </div>
   <div class="out">
@@ -481,10 +481,10 @@ footer.f2 .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:60px;font-size:1
   </div>
   <div class="out man">
     <details open><summary>Is an A a reason to buy?</summary><p>No. The grade says whether a real repo is behind the coin and whether its dev is shipping code. It says nothing about price. Not financial advice.</p></details>
-    <details><summary>Where does the data come from?</summary><p>GitHub's public API for the repo, commits, stars, contributors and the owner's profile. DexScreener and pump.fun for the coin and its links. The coin's own website for the site check. Every number on this page comes from those sources, live.</p></details>
+    <details><summary>Where does the data come from?</summary><p>GitHub's public API for the repo, commits, stars, contributors and the owner's profile. DexScreener for the coin and its links. The coin's own website for the site check. Every number on this page comes from those sources, live.</p></details>
     <details><summary>What does "owner posted the CA" mean?</summary><p>The exact CA appears somewhere only the repo owner controls: the README, the repo description, the owner's GitHub bio or the owner's site. For the README, COMMITTED also finds the commit that added it, so you can see if it came before or after launch. If the coin only links an X post by the owner, it gets half the points, because the CA in that post can't be verified here.</p></details>
     <details><summary>Why does a great repo only get a C?</summary><p>Because the coin isn't the repo. Strangers launch coins on popular repos all the time. If the owner never posted this CA anywhere, the grade stops at C, however good the repo is.</p></details>
-    <details><summary>Why did a coin get an F?</summary><p>Usually because no GitHub repo is linked anywhere: not on pump.fun, not on DexScreener, not on the coin's site. Without a repo there is nothing to grade.</p></details>
+    <details><summary>Why did a coin get an F?</summary><p>Usually because no GitHub repo is linked anywhere: not in the coin's links on DexScreener, not on the coin's site. Without a repo there is nothing to grade.</p></details>
     <details><summary>Can a dev fake commits?</summary><p>Commits can be padded, which is why commits are only 15 of 100 points. Who posted the CA, repo age versus coin age, contributors and stars are much harder to fake on launch day.</p></details>
     <details><summary>Why is a check marked n/a?</summary><p>Some coins have no website, and GitHub doesn't list contributors for very large repos. Those checks are left out of the score instead of counting as zero.</p></details>
     <details><summary>Do I need a wallet?</summary><p>No. Paste a CA and read. COMMITTED never asks you to connect or sign anything.</p></details>
@@ -494,7 +494,7 @@ footer.f2 .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:60px;font-size:1
 <footer class="f2"><div class="wrap">
   <div class="big">Is the dev actually<br><b>shipping?</b></div>
   <div style="margin-top:34px"><a class="btn pri" href="#check">Check a CA</a></div>
-  <div class="fine"><span>$COMMITTED · Solana</span><span>Not financial advice</span><span>Data: GitHub · DexScreener · pump.fun</span><span id="cafoot"></span></div>
+  <div class="fine"><span>$COMMITTED · Solana</span><span>Not financial advice</span><span>Data: GitHub · DexScreener</span><span id="cafoot"></span></div>
 </div></footer>
 
 <script>
@@ -916,7 +916,7 @@ function renderFull(rep) {
     graph = `<div class="cg"><div class="hd"><span>Commits · last 26 weeks</span><span><b>${g.commits}</b> total · <b>${g.thisWeek}</b> this week</span></div>
       <div class="months">${monthLabels(r.weekStart)}</div><div class="grid">${cells}</div><div class="ticks">${ticks}</div>
       <div class="lg"><span><i style="background:var(--red)"></i>Coin launched</span><span>Less <i style="background:#e4dac7"></i><i style="background:#bfe0bf"></i><i style="background:#7cc48a"></i><i style="background:#2f9e4f"></i><i style="background:#1b6a35"></i> More</span></div></div>`;
-  } else graph = `<div class="cg"><div class="hd"><span>No GitHub repo found</span></div><p style="font-size:13px;color:var(--muted);line-height:1.7">No repo is linked on pump.fun, on DexScreener, in the description or on the coin's website. Without a repo there is nothing to grade.</p></div>`;
+  } else graph = `<div class="cg"><div class="hd"><span>No GitHub repo found</span></div><p style="font-size:13px;color:var(--muted);line-height:1.7">No repo is linked in the coin's links on DexScreener or on the coin's website. Without a repo there is nothing to grade.</p></div>`;
   const rows = g.checks.map(x => `<div class="crow ${x.state}"><span class="s">${sign(x.state)}</span><span class="k2">${esc(x.k)}</span><span class="v">${esc(x.v)}</span><span class="p">${x.na ? "n/a" : x.pts + "/" + x.max}</span></div>`).join("");
   $("#rc").innerHTML = `
     <div class="rc-hd"><div><div class="nm">${esc(c.name)}<small>$${esc(c.symbol)}</small></div>
