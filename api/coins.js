@@ -21,18 +21,20 @@ async function fromDex() {
   const lists = await Promise.all(["token-profiles/latest/v1", "token-boosts/latest/v1", "token-boosts/top/v1"].map(p => getJson(`https://api.dexscreener.com/${p}`)));
   return lists.flat().filter(t => t && t.chainId === "solana" && /pump$/.test(t.tokenAddress || "") && (hasGithub(t.description) || (t.links || []).some(l => hasGithub(l.url)))).map(t => t.tokenAddress);
 }
-// one DexScreener call for up to 30 CAs: keep coins from the last 3 days, biggest first
+// one DexScreener call for up to 30 CAs: keep coins whose first pool is from the last 3 days, biggest first.
+// An old coin can get a new pool any day, so the coin's age is its oldest pool, not its newest.
 async function recent(cas, now) {
-  const keep = new Map();
+  const first = new Map(), cap = new Map();
   for (let i = 0; i < cas.length; i += 30) {
     const j = await getJson(`https://api.dexscreener.com/latest/dex/tokens/${cas.slice(i, i + 30).join(",")}`);
     (j?.pairs || []).filter(p => p.chainId === "solana").forEach(p => {
-      const ca = p.baseToken.address, prev = keep.get(ca), mc = p.marketCap ?? p.fdv ?? 0;
-      if (!cas.includes(ca) || !p.pairCreatedAt || now - p.pairCreatedAt > 3 * D) return;
-      if (!prev || mc > prev) keep.set(ca, mc);
+      const ca = p.baseToken.address, mc = p.marketCap ?? p.fdv ?? 0;
+      if (!cas.includes(ca) || !p.pairCreatedAt) return;
+      first.set(ca, Math.min(first.get(ca) ?? Infinity, p.pairCreatedAt));
+      cap.set(ca, Math.max(cap.get(ca) ?? 0, mc));
     });
   }
-  return [...keep.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  return [...first.entries()].filter(([, t]) => now - t <= 3 * D).map(([ca]) => ca).sort((a, b) => cap.get(b) - cap.get(a));
 }
 
 async function build() {
