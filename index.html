@@ -8,7 +8,7 @@
 <meta property="og:title" content="COMMITTED — Is the dev actually shipping?"><meta property="og:description" content="Paste a CA. Get an A–F grade from the real GitHub repo behind the coin.">
 <meta property="og:type" content="website"><meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="/og.png">
-<link rel="icon" href="/fav.png"><link rel="apple-touch-icon" href="/fav.png">
+<link rel="icon" href="/fav.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -341,12 +341,13 @@ footer.f2 .fine{display:flex;gap:24px;flex-wrap:wrap;margin-top:60px;font-size:1
 
 #token .bigstats .v{font-size:clamp(20px,2.2vw,30px);overflow:hidden;text-overflow:ellipsis}
 .statusrow em{font-style:normal}
+.brand img{width:26px;height:26px;border-radius:50%;display:block;box-shadow:0 0 0 1px rgba(43,42,38,.12)}
 </style>
 </head>
 <body>
 
 <header class="top" id="top"><div class="wrap">
-  <a class="brand" href="#hero"><canvas id="logo"></canvas>COMMITTED</a>
+  <a class="brand" href="#hero"><img id="logo" src="/logo.png" alt="" width="26" height="26">COMMITTED</a>
   <nav class="nav"><a href="#why">Why</a><a href="#check">Check</a><a href="#today">Today</a><a href="#grading">Grading</a><a href="#token">Token</a><a href="#faq">FAQ</a></nav>
   <span class="live"><i class="dot" id="topDot"></i><span id="topLive">Connecting…</span></span>
   <a class="btn" id="buyTop" href="#token">Buy</a>
@@ -842,8 +843,6 @@ function gradeCanvas(letter, k) {
   c.width = g.w * k; c.height = g.h * k; TK.draw(c.getContext("2d"), g, { theme: T, cell: k, x: 0, y: 0, shadow: false }); return c;
 }
 
-/* ---------- header logo ---------- */
-{ const c = $("#logo"), src = gradeCanvas("A", 2); c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0); c.style.width = "26px"; }
 
 /* ---------- hero ---------- */
 let HERO = SNAPSHOT, lit = reduce ? 26 : 0, place = null;

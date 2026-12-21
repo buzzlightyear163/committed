@@ -115,3 +115,4 @@
 
 #token .bigstats .v{font-size:clamp(20px,2.2vw,30px);overflow:hidden;text-overflow:ellipsis}
 .statusrow em{font-style:normal}
+.brand img{width:26px;height:26px;border-radius:50%;display:block;box-shadow:0 0 0 1px rgba(43,42,38,.12)}

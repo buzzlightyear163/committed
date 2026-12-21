@@ -76,8 +76,6 @@ function gradeCanvas(letter, k) {
   c.width = g.w * k; c.height = g.h * k; TK.draw(c.getContext("2d"), g, { theme: T, cell: k, x: 0, y: 0, shadow: false }); return c;
 }
 
-/* ---------- header logo ---------- */
-{ const c = $("#logo"), src = gradeCanvas("A", 2); c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0); c.style.width = "26px"; }
 
 /* ---------- hero ---------- */
 let HERO = SNAPSHOT, lit = reduce ? 26 : 0, place = null;
