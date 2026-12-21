@@ -10,7 +10,7 @@ Live: https://comitted.fun (www.comitted.fun skickas vidare dit; DNS hos Porkbun
 | Sajten | `index.html` (byggs från `src/` med `python3 build.py`) | – |
 | Checkern | `api/check.js` → `/api/check?ca=…` | DexScreener, pump.fun, coinets sajt, GitHub |
 | Dagens repo-coins | `api/coins.js` → `/api/coins` | DexScreener-profiler/boosts + pump.fun, betygsatta live |
-| Grafik | `grafik/` (pfp, banner, launch), `og.png`, `fav.png`, `logo.png`. Pfp:n (vit keramik-commit med bock på grönt, vald 21 dec) ritas i `grafik/pfp_ceramic.py`, resten i `graphics.html` | – |
+| Grafik | `grafik/` (pfp, banner, launch), `og.png`, `fav.png`, `logo.png`. Pfp:n (pixel-commit-nod i bläck med grön bock på sajtens papper, vald 21 dec) ritas i `grafik/pfp_paper.py`, resten i `graphics.html` | – |
 
 Allt cachas (check 5 min, dagens lista 10 min) så GitHubs gräns inte slår i.
 
