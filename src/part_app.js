@@ -1,6 +1,6 @@
 const CONFIG = {
   ca: "5wrGw7pcu8NGBUnsdhEcfDGfVud5nTvn72CGxCCkiJep",   // $COMMITTED CA
-  x: "https://x.com/",                      // the coin's X account
+  x: "",                                   // the coin's X account ("" = none, the button is hidden)
   site: location.origin,                    // used in the share post
   api: "",                                  // API base: "" on the COMMITTED site, the site's URL in a copy elsewhere
   featured: "Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump",   // GopherTube: shown in the hero
@@ -163,6 +163,14 @@ function renderFull(rep) {
   $("#gbox").prepend(gradeCanvas(g.letter, 5));
   $("#rc").dataset.ca = rep.ca; CURRENT = rep;
 }
+// $COMMITTED itself: its code isn't linked to the coin, so it gets no grade (a name search would only find strangers' repos called "committed")
+function renderSelf(ca) {
+  $("#rc").innerHTML = `
+    <div class="rc-hd"><div><div class="nm">COMMITTED<small>$COMMITTED</small></div><div class="sub">${short(ca)} · pump.fun</div></div>
+      <div class="links"><a href="https://pump.fun/coin/${esc(ca)}" target="_blank" rel="noopener">pump.fun ↗</a></div></div>
+    <div class="cg"><div class="hd"><span>Not graded</span></div><p style="font-size:13px;color:var(--muted);line-height:1.7">This is COMMITTED's own coin. Its code isn't linked to the coin, so it isn't graded. A GitHub search for the name only finds other people's repos called "committed", so none of them is shown here.</p></div>`;
+  $("#rc").dataset.ca = ca;
+}
 let CURRENT = SNAPSHOT;
 
 async function runCheck(ca, from) {
@@ -173,11 +181,11 @@ async function runCheck(ca, from) {
   $("#cIn").value = ca;
   const toReport = () => scrollTo({ top: $("#rc").getBoundingClientRect().top + scrollY - 84, behavior: reduce ? "auto" : "smooth" });
   if (from === "hero") toReport();
-  const rep = await fetchReport(ca).catch(() => ({ ok: false, error: "Could not reach COMMITTED. Try again." }));
+  const rep = ca === CONFIG.ca ? { ok: true, self: true } : await fetchReport(ca).catch(() => ({ ok: false, error: "Could not reach COMMITTED. Try again." }));
   $("#checkLamp").className = "lamp"; $("#checkLamp").textContent = "ready";
   if (!rep.ok) { hint.textContent = rep.error; hint.className = "hint err"; $("#cHint").textContent = rep.error; $("#cHint").className = "hint err"; return; }
   hint.textContent = ""; $("#cHint").textContent = "";
-  renderFull(rep); history.replaceState(null, "", "#ca=" + ca); toReport();
+  rep.self ? renderSelf(ca) : renderFull(rep); history.replaceState(null, "", "#ca=" + ca); toReport();
 }
 $("#hForm").onsubmit = e => { e.preventDefault(); runCheck($("#hIn").value, "hero"); };
 $("#cForm").onsubmit = e => { e.preventDefault(); runCheck($("#cIn").value, "check"); };
@@ -280,7 +288,7 @@ if (CONFIG.ca) {
   ["#buy", "#buyTop"].forEach(s => $(s).href = "https://pump.fun/coin/" + CONFIG.ca); $("#caBox").hidden = false;
   [$("#copy"), $("#copy2")].forEach(b => b.onclick = () => navigator.clipboard.writeText(CONFIG.ca).then(() => b.textContent = "copied").catch(() => {}));
 } else { $("#buy").href = "#token"; }
-$("#xlink").href = CONFIG.x;
+if (CONFIG.x) $("#xlink").href = CONFIG.x; else $("#xlink").style.display = "none";
 addEventListener("scroll", () => $("#top").classList.toggle("solid", scrollY > 8), { passive: true });
 
 /* ---------- start ---------- */

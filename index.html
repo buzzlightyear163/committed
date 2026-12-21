@@ -767,7 +767,7 @@ if (typeof module !== "undefined") module.exports = TK;
 const SNAPSHOT = {"ok":true,"ca":"Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump","checkedAt":"2026-12-18T07:40:44.000Z","snapshot":true,"coin":{"ca":"Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump","name":"GopherTube","symbol":"GTUBE","createdAt":1797554027000,"marketCap":7864.78,"platform":"pump.fun","links":["https://x.com/krishnassh/status/2133800489578062082"],"dexUrl":"https://dexscreener.com/solana/Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump","x":{"handle":"krishnassh","status":"2133800489578062082"}},"site":{"listed":false,"url":null,"host":null,"up":null},"repo":{"fullName":"krishnassh/gophertube","url":"https://github.com/KrishnaSSH/GopherTube","description":"A modern terminal user interface for searching and watching  YouTube videos using mpv and chafa.","language":"Go","createdAt":"2025-07-12T07:51:28Z","stars":865,"stars24h":145,"forks":41,"contributors":12,"bots":1,"contribMore":false,"lastCommitAt":"2026-12-18T04:03:32Z","lastCommitMsg":"Keep preview text below Kitty thumbnails in fzf (#38)","weekStart":"2026-06-21","weeks":[[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,5],[0,0,0,0,0,0,0],[0,0,1,3,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,1],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,2,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,16,6,0,5,null]],"picked":"link","owner":"krishnassh"},"owner":{"postedCa":true,"where":"README","at":1797556951000},"notes":[],"grade":{"letter":"A","pct":100,"checks":[{"k":"Owner posted the CA","max":30,"pts":30,"v":"README · 49 min after launch","state":"pass"},{"k":"Repo older than the coin","max":20,"pts":20,"v":"17 months vs 7 h","state":"pass"},{"k":"Last commit","max":15,"pts":15,"v":"3 h ago","state":"pass"},{"k":"Commits, 26 weeks","max":15,"pts":15,"v":"39 · 27 this week","state":"pass"},{"k":"Contributors","max":10,"pts":10,"v":"12 people + 1 bot","state":"pass"},{"k":"Stars","max":5,"pts":5,"v":"865 · +145 in 24 h","state":"pass"},{"k":"Site","max":5,"na":true,"pts":0,"v":"None listed","state":"na"}],"commits":39,"thisWeek":27,"passed":6,"total":6,"na":1}};
 const CONFIG = {
   ca: "5wrGw7pcu8NGBUnsdhEcfDGfVud5nTvn72CGxCCkiJep",   // $COMMITTED CA
-  x: "https://x.com/",                      // the coin's X account
+  x: "",                                   // the coin's X account ("" = none, the button is hidden)
   site: location.origin,                    // used in the share post
   api: "",                                  // API base: "" on the COMMITTED site, the site's URL in a copy elsewhere
   featured: "Dtq69sS8jH66NotpbwaGvFQpSG1qtCMG6QpBrC4Jpump",   // GopherTube: shown in the hero
@@ -930,6 +930,14 @@ function renderFull(rep) {
   $("#gbox").prepend(gradeCanvas(g.letter, 5));
   $("#rc").dataset.ca = rep.ca; CURRENT = rep;
 }
+// $COMMITTED itself: its code isn't linked to the coin, so it gets no grade (a name search would only find strangers' repos called "committed")
+function renderSelf(ca) {
+  $("#rc").innerHTML = `
+    <div class="rc-hd"><div><div class="nm">COMMITTED<small>$COMMITTED</small></div><div class="sub">${short(ca)} · pump.fun</div></div>
+      <div class="links"><a href="https://pump.fun/coin/${esc(ca)}" target="_blank" rel="noopener">pump.fun ↗</a></div></div>
+    <div class="cg"><div class="hd"><span>Not graded</span></div><p style="font-size:13px;color:var(--muted);line-height:1.7">This is COMMITTED's own coin. Its code isn't linked to the coin, so it isn't graded. A GitHub search for the name only finds other people's repos called "committed", so none of them is shown here.</p></div>`;
+  $("#rc").dataset.ca = ca;
+}
 let CURRENT = SNAPSHOT;
 
 async function runCheck(ca, from) {
@@ -940,11 +948,11 @@ async function runCheck(ca, from) {
   $("#cIn").value = ca;
   const toReport = () => scrollTo({ top: $("#rc").getBoundingClientRect().top + scrollY - 84, behavior: reduce ? "auto" : "smooth" });
   if (from === "hero") toReport();
-  const rep = await fetchReport(ca).catch(() => ({ ok: false, error: "Could not reach COMMITTED. Try again." }));
+  const rep = ca === CONFIG.ca ? { ok: true, self: true } : await fetchReport(ca).catch(() => ({ ok: false, error: "Could not reach COMMITTED. Try again." }));
   $("#checkLamp").className = "lamp"; $("#checkLamp").textContent = "ready";
   if (!rep.ok) { hint.textContent = rep.error; hint.className = "hint err"; $("#cHint").textContent = rep.error; $("#cHint").className = "hint err"; return; }
   hint.textContent = ""; $("#cHint").textContent = "";
-  renderFull(rep); history.replaceState(null, "", "#ca=" + ca); toReport();
+  rep.self ? renderSelf(ca) : renderFull(rep); history.replaceState(null, "", "#ca=" + ca); toReport();
 }
 $("#hForm").onsubmit = e => { e.preventDefault(); runCheck($("#hIn").value, "hero"); };
 $("#cForm").onsubmit = e => { e.preventDefault(); runCheck($("#cIn").value, "check"); };
@@ -1047,7 +1055,7 @@ if (CONFIG.ca) {
   ["#buy", "#buyTop"].forEach(s => $(s).href = "https://pump.fun/coin/" + CONFIG.ca); $("#caBox").hidden = false;
   [$("#copy"), $("#copy2")].forEach(b => b.onclick = () => navigator.clipboard.writeText(CONFIG.ca).then(() => b.textContent = "copied").catch(() => {}));
 } else { $("#buy").href = "#token"; }
-$("#xlink").href = CONFIG.x;
+if (CONFIG.x) $("#xlink").href = CONFIG.x; else $("#xlink").style.display = "none";
 addEventListener("scroll", () => $("#top").classList.toggle("solid", scrollY > 8), { passive: true });
 
 /* ---------- start ---------- */
