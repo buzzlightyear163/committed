@@ -1,5 +1,5 @@
 const CONFIG = {
-  ca: "",                                   // $COMMITTED CA, set at launch
+  ca: "5wrGw7pcu8NGBUnsdhEcfDGfVud5nTvn72CGxCCkiJep",   // $COMMITTED CA
   x: "https://x.com/",                      // the coin's X account
   site: location.origin,                    // used in the share post
   api: "",                                  // API base: "" on the COMMITTED site, the site's URL in a copy elsewhere
